@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Poop Tycoon 💩</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #FFF8E7;
+    --brown: #8B4513;
+    --dark-brown: #5C2D0A;
+    --gold: #FFD700;
+    --green: #4CAF50;
+    --pink: #FF69B4;
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: #333;
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--brown), var(--dark-brown));
+    color: white;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(139,69,19,0.3);
+  }
+
+  .header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 20px;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+  }
+
+  .coins-display {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.15);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 18px;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 16px;
+    background: #FFF3D4;
+    border-bottom: 2px solid #F0DBA8;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .stat { text-align: center; }
+  .stat-value { font-size: 16px; color: var(--brown); }
+  .stat-label { color: #999; font-size: 10px; text-transform: uppercase; }
+
+  /* Main clicker area */
+  .clicker-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    position: relative;
+    min-height: 320px;
+  }
+
+  .toilet-scene {
+    position: relative;
+    width: 200px;
+    height: 240px;
+    margin: 10px 0;
+  }
+
+  .character {
+    font-size: 100px;
+    cursor: pointer;
+    transition: transform 0.1s;
+    display: block;
+    text-align: center;
+    line-height: 1;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+    position: relative;
+    z-index: 2;
+  }
+
+  .character:active {
+    transform: scale(0.9);
+  }
+
+  .character.poop-animation {
+    animation: poopShake 0.3s ease;
+  }
+
+  @keyframes poopShake {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    25% { transform: translateY(-5px) rotate(-3deg); }
+    50% { transform: translateY(3px) rotate(2deg); }
+    75% { transform: translateY(-2px) rotate(-1deg); }
+  }
+
+  .toilet {
+    font-size: 80px;
+    text-align: center;
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+  }
+
+  /* Floating poop particles */
+  .float-poop {
+    position: absolute;
+    font-size: 30px;
+    pointer-events: none;
+    z-index: 50;
+    animation: floatUp 1s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    50% { opacity: 0.8; transform: translateY(-60px) scale(1.2) rotate(20deg); }
+    100% { opacity: 0; transform: translateY(-120px) scale(0.5) rotate(-10deg); }
+  }
+
+  .float-coins {
+    position: absolute;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold);
+    pointer-events: none;
+    z-index: 51;
+    text-shadow: 1px 1px 0 var(--brown);
+    animation: coinFloat 0.8s ease-out forwards;
+  }
+
+  @keyframes coinFloat {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-80px); }
+  }
+
+  /* Funny status messages */
+  .status-message {
+    font-family: 'Fredoka One', cursive;
+    font-size: 14px;
+    color: var(--brown);
+    text-align: center;
+    min-height: 20px;
+    opacity: 0.8;
+  }
+
+  /* Combo meter */
+  .combo-bar {
+    width: 80%;
+    max-width: 280px;
+    height: 8px;
+    background: #E0D5C0;
+    border-radius: 4px;
+    margin: 8px 0;
+    overflow: hidden;
+  }
+
+  .combo-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--gold), #FF4500);
+    border-radius: 4px;
+    transition: width 0.2s;
+    width: 0%;
+  }
+
+  .combo-text {
+    font-size: 12px;
+    font-weight: 800;
+    color: #FF4500;
+    min-height: 18px;
+  }
+
+  /* Tab navigation */
+  .tabs {
+    display: flex;
+    background: white;
+    border-top: 2px solid #F0DBA8;
+    position: sticky;
+    bottom: 0;
+    z-index: 100;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 0 8px;
+    text-align: center;
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 11px;
+    color: #999;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    color: var(--brown);
+    background: #FFF3D4;
+  }
+
+  .tab-icon { font-size: 20px; display: block; }
+
+  /* Panels */
+  .panel {
+    display: none;
+    padding: 16px;
+    padding-bottom: 80px;
+  }
+
+  .panel.active { display: block; }
+
+  /* Shop items */
+  .shop-section-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 16px;
+    color: var(--brown);
+    margin: 16px 0 8px;
+    padding-left: 4px;
+  }
+
+  .shop-item {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin: 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border: 2px solid transparent;
+    transition: border-color 0.2s;
+  }
+
+  .shop-item:active { border-color: var(--brown); }
+
+  .shop-icon { font-size: 36px; flex-shrink: 0; }
+
+  .shop-info { flex: 1; }
+  .shop-name { font-weight: 800; font-size: 14px; }
+  .shop-desc { font-size: 11px; color: #888; margin-top: 2px; }
+  .shop-owned { font-size: 10px; color: var(--green); font-weight: 800; }
+
+  .shop-buy {
+    background: linear-gradient(135deg, var(--brown), var(--dark-brown));
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.1s;
+  }
+
+  .shop-buy:active { transform: scale(0.95); }
+  .shop-buy:disabled { opacity: 0.4; }
+
+  .shop-buy.stars-btn {
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    color: #5C2D0A;
+  }
+
+  /* Achievements */
+  .achievement {
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    margin: 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  .achievement.locked { opacity: 0.4; }
+  .achievement.unlocked { border: 2px solid var(--gold); }
+
+  .ach-icon { font-size: 32px; }
+  .ach-name { font-weight: 800; font-size: 13px; }
+  .ach-desc { font-size: 11px; color: #888; }
+  .ach-reward { font-size: 10px; color: var(--gold); font-weight: 800; }
+
+  /* Leaderboard */
+  .lb-entry {
+    background: white;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: 6px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+
+  .lb-rank {
+    font-family: 'Fredoka One', cursive;
+    font-size: 18px;
+    color: var(--brown);
+    width: 30px;
+    text-align: center;
+  }
+
+  .lb-name { flex: 1; font-weight: 800; font-size: 14px; }
+  .lb-score { font-weight: 800; color: var(--brown); }
+
+  /* Fart cloud effect */
+  .fart-cloud {
+    position: absolute;
+    font-size: 40px;
+    pointer-events: none;
+    opacity: 0;
+    animation: fartDrift 1.5s ease-out forwards;
+  }
+
+  @keyframes fartDrift {
+    0% { opacity: 0.6; transform: scale(0.5) translateX(0); }
+    50% { opacity: 0.4; transform: scale(1.2) translateX(30px); }
+    100% { opacity: 0; transform: scale(1.5) translateX(60px) translateY(-20px); }
+  }
+
+  /* Poop rain event */
+  .poop-rain {
+    position: fixed;
+    font-size: 24px;
+    pointer-events: none;
+    z-index: 200;
+    animation: rain 2s linear forwards;
+  }
+
+  @keyframes rain {
+    0% { transform: translateY(-50px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(360deg); opacity: 0.3; }
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--dark-brown);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 14px;
+    z-index: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    text-align: center;
+    max-width: 90%;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Golden poop mode */
+  .golden-mode .header {
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+  }
+
+  .golden-mode .character {
+    filter: drop-shadow(0 0 20px gold);
+  }
+
+  /* Invite section */
+  .invite-box {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 16px;
+    padding: 20px;
+    color: white;
+    text-align: center;
+    margin: 16px 0;
+  }
+
+  .invite-box h3 { font-family: 'Fredoka One', cursive; margin-bottom: 8px; }
+
+  .invite-btn {
+    background: white;
+    color: #764ba2;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 10px;
+    font-family: 'Nunito', sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Header -->
+<div class="header">
+  <h1>💩 Poop Tycoon</h1>
+  <div class="coins-display">
+    <span>💰</span>
+    <span id="coinCount">0</span>
+  </div>
+</div>
+
+<!-- Stats bar -->
+<div class="stats-bar">
+  <div class="stat">
+    <div class="stat-value" id="perTap">1</div>
+    <div class="stat-label">Per Tap</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value" id="perSec">0</div>
+    <div class="stat-label">Per Sec</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value" id="totalPoops">0</div>
+    <div class="stat-label">Total 💩</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value" id="level">1</div>
+    <div class="stat-label">Level</div>
+  </div>
+</div>
+
+<!-- GAME PANEL -->
+<div class="panel active" id="gamePanel">
+  <div class="clicker-area">
+    <div class="status-message" id="statusMsg">Tap to poop! 💩</div>
+
+    <div class="toilet-scene" id="toiletScene">
+      <div class="character" id="character" onclick="handleTap(event)">🧑‍🦲</div>
+      <div class="toilet" id="toiletEmoji">🚽</div>
+    </div>
+
+    <div class="combo-text" id="comboText"></div>
+    <div class="combo-bar">
+      <div class="combo-fill" id="comboFill"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SHOP PANEL -->
+<div class="panel" id="shopPanel">
+  <div class="shop-section-title">🍔 Food Upgrades</div>
+  <div id="foodShop"></div>
+
+  <div class="shop-section-title">🚽 Toilet Upgrades</div>
+  <div id="toiletShop"></div>
+
+  <div class="shop-section-title">⭐ Premium (Telegram Stars)</div>
+  <div id="premiumShop"></div>
+</div>
+
+<!-- ACHIEVEMENTS PANEL -->
+<div class="panel" id="achievePanel">
+  <div class="shop-section-title">🏆 Achievements</div>
+  <div id="achievementsList"></div>
+</div>
+
+<!-- FRIENDS PANEL -->
+<div class="panel" id="friendsPanel">
+  <div class="invite-box">
+    <h3>📲 Invite Friends!</h3>
+    <p>Get 500 💰 for each friend who joins</p>
+    <button class="invite-btn" onclick="inviteFriend()">Share Poop Tycoon</button>
+  </div>
+  <div class="shop-section-title">👑 Top Poopers</div>
+  <div id="leaderboard"></div>
+</div>
+
+<!-- Tab nav -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('game')">
+    <span class="tab-icon">🎮</span>Play
+  </button>
+  <button class="tab" onclick="switchTab('shop')">
+    <span class="tab-icon">🛒</span>Shop
+  </button>
+  <button class="tab" onclick="switchTab('achieve')">
+    <span class="tab-icon">🏆</span>Awards
+  </button>
+  <button class="tab" onclick="switchTab('friends')">
+    <span class="tab-icon">👥</span>Friends
+  </button>
+</div>
+
+<script>
+// ==================== GAME STATE ====================
+const state = {
+  coins: 0,
+  totalPoops: 0,
+  perTap: 1,
+  perSec: 0,
+  combo: 0,
+  comboTimer: null,
+  level: 1,
+  upgrades: {},
+  achievements: new Set(),
+  goldenMode: false,
+  lastTap: 0,
+  tapStreak: 0,
+};
+
+// ==================== UPGRADES ====================
+const foodUpgrades = [
+  { id: 'beans', name: 'Canned Beans', icon: '🫘', desc: 'The classic gas producer', perkTap: 1, baseCost: 10, costMult: 1.5 },
+  { id: 'burrito', name: 'Mega Burrito', icon: '🌯', desc: 'Explosive results guaranteed', perkTap: 3, baseCost: 50, costMult: 1.6 },
+  { id: 'curry', name: 'Vindaloo Curry', icon: '🍛', desc: 'Your toilet will never forgive you', perkTap: 8, baseCost: 200, costMult: 1.7 },
+  { id: 'cheese', name: 'Aged Cheese Wheel', icon: '🧀', desc: 'Lactose intolerance is a superpower', perkTap: 20, baseCost: 800, costMult: 1.8 },
+  { id: 'taco', name: 'Street Taco Platter', icon: '🌮', desc: '"Trust me" said the street vendor', perkTap: 50, baseCost: 3000, costMult: 1.9 },
+  { id: 'durian', name: 'Durian Feast', icon: '🥭', desc: 'Banned on public transport for a reason', perkTap: 150, baseCost: 15000, costMult: 2.0 },
+  { id: 'sugarfree', name: 'Sugar-Free Gummy Bears', icon: '🐻', desc: 'Read the Amazon reviews...', perkTap: 500, baseCost: 80000, costMult: 2.1 },
+];
+
+const toiletUpgrades = [
+  { id: 'plunger', name: 'Golden Plunger', icon: '🪠', desc: 'Unclog for +1/sec', perkSec: 1, baseCost: 50, costMult: 1.5 },
+  { id: 'bidet', name: 'Power Bidet', icon: '🚿', desc: 'Refreshing! +3/sec', perkSec: 3, baseCost: 200, costMult: 1.6 },
+  { id: 'heated', name: 'Heated Seat', icon: '🔥', desc: 'Warm buns = more poops. +8/sec', perkSec: 8, baseCost: 800, costMult: 1.7 },
+  { id: 'japanese', name: 'Japanese Smart Toilet', icon: '🇯🇵', desc: 'It plays music while you go. +25/sec', perkSec: 25, baseCost: 5000, costMult: 1.8 },
+  { id: 'throne', name: 'Royal Throne', icon: '👑', desc: 'Poop like a king! +80/sec', perkSec: 80, baseCost: 25000, costMult: 1.9 },
+  { id: 'space', name: 'Space Station Toilet', icon: '🛸', desc: 'Zero-G pooping. +250/sec', perkSec: 250, baseCost: 150000, costMult: 2.0 },
+];
+
+const premiumUpgrades = [
+  { id: 'golden_poop', name: 'Golden Poop Mode', icon: '✨💩', desc: '2x all earnings for 1 hour', starsCost: 50, type: 'timed' },
+  { id: 'diarrhea', name: 'Diarrhea Power-Up', icon: '💨💩', desc: '10x taps for 5 minutes', starsCost: 25, type: 'timed' },
+  { id: 'diamond_toilet', name: 'Diamond Toilet', icon: '💎🚽', desc: 'Permanent +500/sec', starsCost: 200, type: 'permanent', perkSec: 500 },
+  { id: 'poop_army', name: 'Poop Army', icon: '💩💩💩', desc: 'Permanent +100/tap', starsCost: 150, type: 'permanent', perkTap: 100 },
+  { id: 'taco_bell', name: 'Taco Bell Partnership', icon: '🔔💩', desc: 'Permanent 3x multiplier', starsCost: 500, type: 'permanent', multiplier: 3 },
+];
+
+// ==================== ACHIEVEMENTS ====================
+const achievements = [
+  { id: 'first_poop', name: 'First Drop', icon: '💧', desc: 'Make your first poop', check: () => state.totalPoops >= 1, reward: 10 },
+  { id: 'hundred_club', name: '100 Club', icon: '💯', desc: '100 poops', check: () => state.totalPoops >= 100, reward: 100 },
+  { id: 'thousand', name: 'Poop Machine', icon: '🏭', desc: '1,000 poops', check: () => state.totalPoops >= 1000, reward: 500 },
+  { id: 'ten_k', name: 'Professional Pooper', icon: '🎓', desc: '10,000 poops', check: () => state.totalPoops >= 10000, reward: 2000 },
+  { id: 'hundred_k', name: 'Poop Legend', icon: '🏆', desc: '100,000 poops', check: () => state.totalPoops >= 100000, reward: 10000 },
+  { id: 'million', name: 'The Great Dumpling', icon: '👑', desc: '1,000,000 poops', check: () => state.totalPoops >= 1000000, reward: 100000 },
+  { id: 'combo_5', name: 'Speed Pooper', icon: '⚡', desc: 'Get a 5x combo', check: () => state.combo >= 5, reward: 50 },
+  { id: 'combo_20', name: 'Diarrhea Mode', icon: '💨', desc: 'Get a 20x combo', check: () => state.combo >= 20, reward: 500 },
+  { id: 'combo_50', name: 'Volcanic Eruption', icon: '🌋', desc: 'Get a 50x combo', check: () => state.combo >= 50, reward: 5000 },
+  { id: 'rich', name: 'Poop Millionaire', icon: '💰', desc: 'Own 1,000,000 coins', check: () => state.coins >= 1000000, reward: 50000 },
+  { id: 'first_upgrade', name: 'Gourmet', icon: '🍽️', desc: 'Buy your first food upgrade', check: () => Object.keys(state.upgrades).length > 0, reward: 25 },
+  { id: 'bean_master', name: 'Bean There Done That', icon: '🫘', desc: 'Buy 10 Canned Beans', check: () => (state.upgrades.beans || 0) >= 10, reward: 200 },
+];
+
+// ==================== FUNNY MESSAGES ====================
+const tapMessages = [
+  "Plop! 💩", "Splashdown! 💦", "That was a big one!", "The toilet trembles...",
+  "A masterpiece! 🎨", "Is that corn?? 🌽", "Smooth landing! ✈️",
+  "Brown alert! 🚨", "Someone light a match! 🔥", "Call a plumber! 🪠",
+  "That one had wings! 🦅", "The neighbors heard that! 🔊",
+  "Achievement unlocked: wet fart! 💨", "10/10 on the splash meter!",
+  "Your toilet is crying 😢", "A legendary poop appears! ⚔️",
+  "Critical hit! 💥", "Your mom would be proud! 👩", "Is this... modern art? 🖼️",
+  "The porcelain screams! 😱", "Magnificent! Bravo! 👏", "Houston, we have a problem! 🚀",
+  "FATALITY! 💀", "K.O.! 🥊", "The sewers will talk about this one!",
+  "You need more fiber 🥦", "Smooth operator! 🎷", "BOOM! 💣",
+  "The prophecy is fulfilled! 📜", "Nature calls... and you answered! 📞",
+];
+
+const comboMessages = [
+  '', '', '', '', '',
+  '🔥 COMBO x5! Turbo tummy!',
+  '', '', '', '',
+  '💨 COMBO x10! EXPLOSIVE!',
+  '', '', '', '',
+  '🌋 COMBO x15! VOLCANIC!',
+  '', '', '', '',
+  '☢️ COMBO x20! NUCLEAR POOP!',
+  '', '', '', '', '',
+  '🌊 COMBO x25! TSUNAMI!',
+  '', '', '', '', '',
+  '🪐 COMBO x30! COSMIC DUMP!',
+  '', '', '', '', '', '', '', '', '', '',
+  '🌌 COMBO x40! INTERDIMENSIONAL!',
+  '', '', '', '', '', '', '', '', '', '',
+  '💀 COMBO x50! LEGENDARY!!!',
+];
+
+// ==================== GAME LOGIC ====================
+
+function handleTap(e) {
+  const now = Date.now();
+  const timeDiff = now - state.lastTap;
+  state.lastTap = now;
+
+  // Combo system
+  if (timeDiff < 500) {
+    state.combo = Math.min(state.combo + 1, 50);
+  } else if (timeDiff < 1000) {
+    state.combo = Math.max(state.combo - 1, 0);
+  } else {
+    state.combo = Math.max(state.combo - 3, 0);
+  }
+
+  // Calculate coins
+  const comboMultiplier = 1 + (state.combo * 0.1);
+  const goldenMult = state.goldenMode ? 2 : 1;
+  const earned = Math.floor(state.perTap * comboMultiplier * goldenMult);
+
+  state.coins += earned;
+  state.totalPoops++;
+
+  // Update level
+  const newLevel = Math.floor(Math.pow(state.totalPoops / 10, 0.5)) + 1;
+  if (newLevel > state.level) {
+    state.level = newLevel;
+    showToast(`🎉 Level ${state.level}! You're a poop prodigy!`);
+  }
+
+  // Visuals
+  spawnFloatingPoop(e);
+  spawnCoinText(e, earned);
+  animateCharacter();
+
+  // Random fart cloud
+  if (Math.random() < 0.3) spawnFartCloud();
+
+  // Status message
+  if (Math.random() < 0.4) {
+    const msg = tapMessages[Math.floor(Math.random() * tapMessages.length)];
+    document.getElementById('statusMsg').textContent = msg;
+  }
+
+  // Combo display
+  updateCombo();
+
+  // Haptic feedback
+  if (window.Telegram?.WebApp?.HapticFeedback) {
+    window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
+  }
+
+  // Poop rain at milestones
+  if (state.totalPoops % 100 === 0) triggerPoopRain();
+
+  // Check achievements
+  checkAchievements();
+
+  updateUI();
+}
+
+function spawnFloatingPoop(e) {
+  const poops = ['💩', '💩', '💩', '💨', '🤎', '💩'];
+  const el = document.createElement('div');
+  el.className = 'float-poop';
+  el.textContent = poops[Math.floor(Math.random() * poops.length)];
+  const rect = document.getElementById('toiletScene').getBoundingClientRect();
+  el.style.left = (e.clientX - rect.left + (Math.random() * 40 - 20)) + 'px';
+  el.style.top = (e.clientY - rect.top) + 'px';
+  document.getElementById('toiletScene').appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function spawnCoinText(e, amount) {
+  const el = document.createElement('div');
+  el.className = 'float-coins';
+  el.textContent = `+${formatNum(amount)}`;
+  const rect = document.getElementById('toiletScene').getBoundingClientRect();
+  el.style.left = (e.clientX - rect.left + (Math.random() * 60 - 30)) + 'px';
+  el.style.top = (e.clientY - rect.top - 20) + 'px';
+  document.getElementById('toiletScene').appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+function animateCharacter() {
+  const char = document.getElementById('character');
+  char.classList.remove('poop-animation');
+  void char.offsetWidth;
+  char.classList.add('poop-animation');
+
+  // Strain face during combo
+  if (state.combo > 10) {
+    char.textContent = '😫';
+    setTimeout(() => char.textContent = getCharacterEmoji(), 300);
+  } else if (state.combo > 5) {
+    char.textContent = '😣';
+    setTimeout(() => char.textContent = getCharacterEmoji(), 300);
+  }
+}
+
+function getCharacterEmoji() {
+  if (state.upgrades.diamond_toilet) return '🤴';
+  if (state.level >= 20) return '😎';
+  if (state.level >= 10) return '🧔';
+  return '🧑‍🦲';
+}
+
+function spawnFartCloud() {
+  const el = document.createElement('div');
+  el.className = 'fart-cloud';
+  el.textContent = '💨';
+  const scene = document.getElementById('toiletScene');
+  el.style.left = (80 + Math.random() * 40) + 'px';
+  el.style.top = (60 + Math.random() * 40) + 'px';
+  scene.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+function triggerPoopRain() {
+  for (let i = 0; i < 15; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'poop-rain';
+      el.textContent = '💩';
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.animationDuration = (1.5 + Math.random()) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }, i * 100);
+  }
+  showToast(`🎊 ${state.totalPoops} POOPS! It's raining poop!`);
+}
+
+function updateCombo() {
+  const fill = document.getElementById('comboFill');
+  fill.style.width = (state.combo * 2) + '%';
+
+  const text = document.getElementById('comboText');
+  if (state.combo >= 5 && comboMessages[state.combo]) {
+    text.textContent = comboMessages[state.combo];
+  } else if (state.combo >= 5) {
+    text.textContent = `🔥 COMBO x${state.combo}!`;
+  } else {
+    text.textContent = '';
+  }
+
+  // Decay combo
+  clearTimeout(state.comboTimer);
+  state.comboTimer = setTimeout(() => {
+    state.combo = 0;
+    fill.style.width = '0%';
+    text.textContent = '';
+  }, 2000);
+}
+
+// ==================== SHOP ====================
+
+function getUpgradeCost(upgrade) {
+  const owned = state.upgrades[upgrade.id] || 0;
+  return Math.floor(upgrade.baseCost * Math.pow(upgrade.costMult, owned));
+}
+
+function buyUpgrade(upgrade) {
+  const cost = getUpgradeCost(upgrade);
+  if (state.coins < cost) {
+    showToast("Not enough coins! Keep pooping! 💩");
+    return;
+  }
+
+  state.coins -= cost;
+  state.upgrades[upgrade.id] = (state.upgrades[upgrade.id] || 0) + 1;
+
+  if (upgrade.perkTap) state.perTap += upgrade.perkTap;
+  if (upgrade.perkSec) state.perSec += upgrade.perkSec;
+
+  // Update toilet emoji based on best toilet
+  updateToiletEmoji();
+
+  showToast(`Bought ${upgrade.icon} ${upgrade.name}!`);
+  if (window.Telegram?.WebApp?.HapticFeedback) {
+    window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+  }
+
+  checkAchievements();
+  renderShop();
+  updateUI();
+  saveGame();
+}
+
+function buyPremium(upgrade) {
+  if (!window.Telegram?.WebApp) {
+    showToast("Open in Telegram to buy with Stars! ⭐");
+    return;
+  }
+
+  // Use Telegram Stars payment
+  const invoiceParams = {
+    title: upgrade.name,
+    description: upgrade.desc,
+    currency: 'XTR',
+    prices: [{ label: upgrade.name, amount: upgrade.starsCost }],
+    payload: JSON.stringify({ upgradeId: upgrade.id }),
+  };
+
+  window.Telegram.WebApp.openInvoice(
+    `https://t.me/$${window.Telegram.WebApp.initDataUnsafe?.bot?.username || 'PoopTycoonBot'}?startattach=buy_${upgrade.id}`,
+    (status) => {
+      if (status === 'paid') {
+        applyPremiumUpgrade(upgrade);
+      }
+    }
+  );
+
+  // Fallback: simulate for testing
+  if (!window.Telegram.WebApp.initData) {
+    applyPremiumUpgrade(upgrade);
+  }
+}
+
+function applyPremiumUpgrade(upgrade) {
+  state.upgrades[upgrade.id] = (state.upgrades[upgrade.id] || 0) + 1;
+
+  if (upgrade.type === 'timed') {
+    if (upgrade.id === 'golden_poop') {
+      state.goldenMode = true;
+      document.body.classList.add('golden-mode');
+      showToast("✨ GOLDEN POOP MODE ACTIVATED! 2x everything!");
+      setTimeout(() => {
+        state.goldenMode = false;
+        document.body.classList.remove('golden-mode');
+        showToast("Golden Poop Mode ended 😢");
+      }, 3600000);
+    } else if (upgrade.id === 'diarrhea') {
+      const origTap = state.perTap;
+      state.perTap *= 10;
+      showToast("💨💩 DIARRHEA POWER! 10x taps for 5 min!");
+      setTimeout(() => {
+        state.perTap = origTap;
+        showToast("Diarrhea subsided... 😮‍💨");
+        updateUI();
+      }, 300000);
+    }
+  } else {
+    if (upgrade.perkSec) state.perSec += upgrade.perkSec;
+    if (upgrade.perkTap) state.perTap += upgrade.perkTap;
+    if (upgrade.multiplier) {
+      state.perTap *= upgrade.multiplier;
+      state.perSec *= upgrade.multiplier;
+    }
+  }
+
+  updateUI();
+  renderShop();
+  saveGame();
+}
+
+function updateToiletEmoji() {
+  const el = document.getElementById('toiletEmoji');
+  if (state.upgrades.diamond_toilet) el.textContent = '💎';
+  else if (state.upgrades.space) el.textContent = '🛸';
+  else if (state.upgrades.throne) el.textContent = '🪑';
+  else if (state.upgrades.japanese) el.textContent = '🚽';
+  else el.textContent = '🚽';
+}
+
+// ==================== ACHIEVEMENTS ====================
+
+function checkAchievements() {
+  for (const ach of achievements) {
+    if (!state.achievements.has(ach.id) && ach.check()) {
+      state.achievements.add(ach.id);
+      state.coins += ach.reward;
+      showToast(`🏆 ${ach.name}! +${formatNum(ach.reward)} coins`);
+      if (window.Telegram?.WebApp?.HapticFeedback) {
+        window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+      }
+    }
+  }
+}
+
+// ==================== RENDERING ====================
+
+function renderShop() {
+  // Food
+  let foodHTML = '';
+  for (const u of foodUpgrades) {
+    const cost = getUpgradeCost(u);
+    const owned = state.upgrades[u.id] || 0;
+    const canBuy = state.coins >= cost;
+    foodHTML += `
+      <div class="shop-item" onclick="buyUpgrade(foodUpgrades.find(x=>x.id==='${u.id}'))">
+        <div class="shop-icon">${u.icon}</div>
+        <div class="shop-info">
+          <div class="shop-name">${u.name}</div>
+          <div class="shop-desc">${u.desc} (+${u.perkTap}/tap)</div>
+          <div class="shop-owned">Owned: ${owned}</div>
+        </div>
+        <button class="shop-buy" ${canBuy ? '' : 'disabled'}>💰 ${formatNum(cost)}</button>
+      </div>
+    `;
+  }
+  document.getElementById('foodShop').innerHTML = foodHTML;
+
+  // Toilets
+  let toiletHTML = '';
+  for (const u of toiletUpgrades) {
+    const cost = getUpgradeCost(u);
+    const owned = state.upgrades[u.id] || 0;
+    const canBuy = state.coins >= cost;
+    toiletHTML += `
+      <div class="shop-item" onclick="buyUpgrade(toiletUpgrades.find(x=>x.id==='${u.id}'))">
+        <div class="shop-icon">${u.icon}</div>
+        <div class="shop-info">
+          <div class="shop-name">${u.name}</div>
+          <div class="shop-desc">${u.desc} (+${u.perkSec}/sec)</div>
+          <div class="shop-owned">Owned: ${owned}</div>
+        </div>
+        <button class="shop-buy" ${canBuy ? '' : 'disabled'}>💰 ${formatNum(cost)}</button>
+      </div>
+    `;
+  }
+  document.getElementById('toiletShop').innerHTML = toiletHTML;
+
+  // Premium
+  let premHTML = '';
+  for (const u of premiumUpgrades) {
+    const owned = state.upgrades[u.id] || 0;
+    const maxed = u.type === 'permanent' && owned >= 1;
+    premHTML += `
+      <div class="shop-item" onclick="${maxed ? '' : `buyPremium(premiumUpgrades.find(x=>x.id==='${u.id}'))`}">
+        <div class="shop-icon">${u.icon}</div>
+        <div class="shop-info">
+          <div class="shop-name">${u.name}</div>
+          <div class="shop-desc">${u.desc}</div>
+          ${maxed ? '<div class="shop-owned">✅ Owned</div>' : ''}
+        </div>
+        <button class="shop-buy stars-btn" ${maxed ? 'disabled' : ''}>⭐ ${u.starsCost}</button>
+      </div>
+    `;
+  }
+  document.getElementById('premiumShop').innerHTML = premHTML;
+}
+
+function renderAchievements() {
+  let html = '';
+  for (const ach of achievements) {
+    const unlocked = state.achievements.has(ach.id);
+    html += `
+      <div class="achievement ${unlocked ? 'unlocked' : 'locked'}">
+        <div class="ach-icon">${unlocked ? ach.icon : '🔒'}</div>
+        <div>
+          <div class="ach-name">${ach.name}</div>
+          <div class="ach-desc">${ach.desc}</div>
+          <div class="ach-reward">Reward: ${formatNum(ach.reward)} 💰</div>
+        </div>
+      </div>
+    `;
+  }
+  document.getElementById('achievementsList').innerHTML = html;
+}
+
+function renderLeaderboard() {
+  // Mock leaderboard data
+  const names = [
+    '💩 PoopKing420', '🧻 ToiletDestroyer', '🌯 BurritoMaster',
+    '🫘 BeanQueen', '💨 SilentButDeadly', '🚽 FlushGordon',
+    '🪠 PlungerHero', '🧀 CheesyPoofs', '🔥 SpicyBoi',
+    '👑 RoyalFlush'
+  ];
+
+  const userName = window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name || 'You';
+  let html = '';
+
+  // Insert player in appropriate position
+  const entries = names.map((name, i) => ({
+    name,
+    score: Math.floor(1000000 / (i + 1) * (0.8 + Math.random() * 0.4))
+  }));
+
+  entries.push({ name: `⭐ ${userName}`, score: state.totalPoops, isPlayer: true });
+  entries.sort((a, b) => b.score - a.score);
+
+  entries.forEach((entry, i) => {
+    const rankEmoji = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+    html += `
+      <div class="lb-entry" style="${entry.isPlayer ? 'border: 2px solid var(--gold); background: #FFFDE7;' : ''}">
+        <div class="lb-rank">${rankEmoji}</div>
+        <div class="lb-name">${entry.name}</div>
+        <div class="lb-score">${formatNum(entry.score)} 💩</div>
+      </div>
+    `;
+  });
+  document.getElementById('leaderboard').innerHTML = html;
+}
+
+// ==================== UI ====================
+
+function updateUI() {
+  document.getElementById('coinCount').textContent = formatNum(state.coins);
+  document.getElementById('perTap').textContent = formatNum(state.perTap);
+  document.getElementById('perSec').textContent = formatNum(state.perSec);
+  document.getElementById('totalPoops').textContent = formatNum(state.totalPoops);
+  document.getElementById('level').textContent = state.level;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+
+  const panelMap = { game: 'gamePanel', shop: 'shopPanel', achieve: 'achievePanel', friends: 'friendsPanel' };
+  document.getElementById(panelMap[tab]).classList.add('active');
+  document.querySelectorAll('.tab')[['game', 'shop', 'achieve', 'friends'].indexOf(tab)].classList.add('active');
+
+  if (tab === 'shop') renderShop();
+  if (tab === 'achieve') renderAchievements();
+  if (tab === 'friends') renderLeaderboard();
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function formatNum(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return Math.floor(n).toString();
+}
+
+// ==================== PASSIVE INCOME ====================
+
+setInterval(() => {
+  if (state.perSec > 0) {
+    const goldenMult = state.goldenMode ? 2 : 1;
+    const earned = state.perSec * goldenMult;
+    state.coins += earned;
+    state.totalPoops += Math.ceil(earned / state.perTap) || 0;
+    updateUI();
+    checkAchievements();
+  }
+}, 1000);
+
+// ==================== INVITE ====================
+
+function inviteFriend() {
+  const botUsername = window.Telegram?.WebApp?.initDataUnsafe?.bot?.username || 'PoopTycoonBot';
+  const shareUrl = `https://t.me/${botUsername}?start=ref_${window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'anon'}`;
+  const shareText = "💩 I'm pooping my way to the top in Poop Tycoon! Can you beat my score? Join the madness!";
+
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.openTelegramLink(
+      `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`
+    );
+  } else {
+    navigator.share?.({ title: 'Poop Tycoon 💩', text: shareText, url: shareUrl })
+      .catch(() => showToast('Share from Telegram for bonus coins!'));
+  }
+}
+
+// ==================== SAVE/LOAD ====================
+
+function saveGame() {
+  const data = {
+    coins: state.coins,
+    totalPoops: state.totalPoops,
+    perTap: state.perTap,
+    perSec: state.perSec,
+    level: state.level,
+    upgrades: state.upgrades,
+    achievements: [...state.achievements],
+    goldenMode: state.goldenMode,
+    savedAt: Date.now(),
+  };
+  try {
+    localStorage.setItem('poop_tycoon_save', JSON.stringify(data));
+    if (window.Telegram?.WebApp?.CloudStorage) {
+      window.Telegram.WebApp.CloudStorage.setItem('save', JSON.stringify(data));
+    }
+  } catch (e) {}
+}
+
+function loadGame() {
+  try {
+    let data = null;
+
+    // Try cloud storage first
+    if (window.Telegram?.WebApp?.CloudStorage) {
+      window.Telegram.WebApp.CloudStorage.getItem('save', (err, val) => {
+        if (!err && val) {
+          try { applyLoad(JSON.parse(val)); } catch (e) {}
+        }
+      });
+    }
+
+    // Fall back to localStorage
+    const local = localStorage.getItem('poop_tycoon_save');
+    if (local) {
+      data = JSON.parse(local);
+      applyLoad(data);
+    }
+  } catch (e) {}
+}
+
+function applyLoad(data) {
+  if (!data) return;
+  state.coins = data.coins || 0;
+  state.totalPoops = data.totalPoops || 0;
+  state.perTap = data.perTap || 1;
+  state.perSec = data.perSec || 0;
+  state.level = data.level || 1;
+  state.upgrades = data.upgrades || {};
+  state.achievements = new Set(data.achievements || []);
+  state.goldenMode = data.goldenMode || false;
+
+  // Calculate offline earnings
+  if (data.savedAt) {
+    const offlineSec = Math.floor((Date.now() - data.savedAt) / 1000);
+    const maxOffline = 3600 * 4; // Cap at 4 hours
+    const cappedSec = Math.min(offlineSec, maxOffline);
+    if (state.perSec > 0 && cappedSec > 10) {
+      const offlineEarnings = Math.floor(state.perSec * cappedSec * 0.5); // 50% efficiency offline
+      state.coins += offlineEarnings;
+      const hours = Math.floor(cappedSec / 3600);
+      const mins = Math.floor((cappedSec % 3600) / 60);
+      showToast(`💤 While you were away (${hours}h ${mins}m): +${formatNum(offlineEarnings)} coins!`);
+    }
+  }
+
+  if (state.goldenMode) document.body.classList.add('golden-mode');
+  updateToiletEmoji();
+  updateUI();
+}
+
+// Auto-save every 30 sec
+setInterval(saveGame, 30000);
+
+// ==================== INIT ====================
+
+function init() {
+  // Telegram WebApp setup
+  if (window.Telegram?.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+    tg.enableClosingConfirmation();
+
+    // Apply theme
+    document.body.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#FFF8E7');
+  }
+
+  loadGame();
+  renderShop();
+  renderAchievements();
+  updateUI();
+
+  // Welcome message for new players
+  if (state.totalPoops === 0) {
+    setTimeout(() => showToast("Welcome to Poop Tycoon! Tap to start! 💩"), 500);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
